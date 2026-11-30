@@ -1,22 +1,23 @@
 ---
 lab6_change:
-  id: CHG-20261130T172324Z
-  candidate: "itsmlab.local/lab6-candidate:e5529151a5aa"
+  id: CHG-20261130T175448Z
+  candidate: "itsmlab.local/lab6-candidate:d33feef0998c"
   stable: "ghcr.io/swasik/svcdesk-v2-seeded:2.0.0"
   strategy: canary
   change_type: standard
   risk: low
   rollback_plan: "weights back to 100/0 through the admin API in one call (never 0/0); the stable 2.0.0 build serves every request throughout"
-  started: 2026-11-30T17:23:24Z
-  finished: 2026-11-30T17:23:40Z
+  started: 2026-11-30T17:54:48Z
+  finished: 2026-11-30T17:55:18Z
   outcome: rolled-back
-  reason: "latency: 22.80528317 of 50.3648188913348 canary searches slower than 0.2s (45.280185 %) against a 17.5 % threshold at weight 10"
+  reason: "latency in shadow: 198.058 of 458.058 canary searches slower than 0.2s (43.23862917 %) against a 17.5 % threshold"
   actions:
-    - {at: 2026-11-30T17:23:25Z, action: "start svcdesk-canary with the candidate at weight 0", autonomy: closed-loop}
-    - {at: 2026-11-30T17:23:25Z, action: "read the canary target's up from Prometheus before sending any traffic", autonomy: read-only}
-    - {at: 2026-11-30T17:23:25Z, action: "set weights 90/10 (step 1 of 2, at least 60s)", autonomy: closed-loop}
-    - {at: 2026-11-30T17:23:40Z, action: "read the canary's availability and latency SLIs from Prometheus (look 3)", autonomy: read-only}
-    - {at: 2026-11-30T17:23:40Z, action: "set weights 100/0 (roll back): latency: 22.80528317 of 50.3648188913348 canary searches slower than 0.2s (45.280185 %) against a 17.5 % threshold at weight 10", autonomy: closed-loop}
+    - {at: 2026-11-30T17:54:49Z, action: "start svcdesk-canary with the candidate at weight 0", autonomy: closed-loop}
+    - {at: 2026-11-30T17:54:49Z, action: "read the canary target's up from Prometheus before sending any traffic", autonomy: read-only}
+    - {at: 2026-11-30T17:54:49Z, action: "set weights 0/0/100 (shadow: nginx mirrors live searches to the candidate, answers thrown away)", autonomy: closed-loop}
+    - {at: 2026-11-30T17:55:04Z, action: "read the canary's availability and latency SLIs from Prometheus (shadow, look 3)", autonomy: read-only}
+    - {at: 2026-11-30T17:55:04Z, action: "set weights 100/0/0 (roll back): latency in shadow: 198.058 of 458.058 canary searches slower than 0.2s (43.23862917 %) against a 17.5 % threshold", autonomy: closed-loop}
+    - {at: 2026-11-30T17:55:18Z, action: "confirm the routing from Prometheus over a 10 s window after the change (rolled-back): canary share 0 %", autonomy: read-only}
 ---
 # Change record
 

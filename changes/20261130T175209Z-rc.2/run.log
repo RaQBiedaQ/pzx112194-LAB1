@@ -1,0 +1,60 @@
+17:52:09 candidate itsmlab.local/lab6-candidate:f0f7ef54bd46, stable ghcr.io/swasik/svcdesk-v2-seeded:2.0.0, strategy canary
+17:52:09 config: SLO window 28d; availability 0.99 (max burn 10); latency 0.95 under 0.2s (max burn 3.5); min_requests 100; interval 5s; timeout 150s; steps 10 50 % for 40 20 s
+17:52:09 Prometheus http://prometheus:9090; Caddy admin http://edge:2019
+17:52:09 gate: 5xx share above 0.1 with >= 5 bad; slower than 0.2s share above 0.175 with >= 8 slow; arrivals below 0.3 of the weight's prediction; min_requests 100
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Recreate 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Recreated 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Starting 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Started 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Waiting 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Healthy 
+17:52:11 svcdesk-canary runs itsmlab.local/lab6-candidate:f0f7ef54bd46
+17:52:11 action [closed-loop] start svcdesk-canary with the candidate at weight 0
+17:52:11 action [read-only] read the canary target's up from Prometheus before sending any traffic
+17:52:11 weights now 0 0 100
+17:52:11 action [closed-loop] set weights 0/0/100 (shadow: nginx mirrors live searches to the candidate, answers thrown away)
+17:52:16 look 1 (shadow, 5s): no data from the canary yet (1 in a row)
+17:52:21 look 2 (shadow, 10s): no data from the canary yet (2 in a row)
+17:52:26 look 3 (shadow, 15s, window 13s): canary searches 513.891821635673, 5xx 5.198960207958408 (share 0.0101168378, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:52:26 action [read-only] read the canary's availability and latency SLIs from Prometheus (shadow, look 3)
+17:52:31 look 4 (shadow, 20s, window 18s): canary searches 715.2857714228578, 5xx 5.3994600539946 (share 0.007548675326, limit 0.1), slower than 0.2s 1.392660734 (share 0.001946999073, limit 0.175)
+17:52:31 action [read-only] read the canary's availability and latency SLIs from Prometheus (shadow, look 4)
+17:52:36 look 5 (shadow, 25s, window 23s): canary searches 912.6821333333334, 5xx 6.133333333333334 (share 0.006720119864, limit 0.1), slower than 0.2s 1.261866667 (share 0.001382591618, limit 0.175)
+17:52:36 action [read-only] read the canary's availability and latency SLIs from Prometheus (shadow, look 5)
+17:52:36 shadow passed at 25s: 912.6821333333334 canary searches, 5xx share 0.006720119864, slow share 0.001382591618
+17:52:36 weights now 90 10 0
+17:52:36 action [closed-loop] set weights 90/10/0 (step 1 of 2, at least 40s)
+17:52:41 look 1 (step 1 at 10 %, 5s, window 10s): canary searches 400, 5xx 4 (share 0.01, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:52:41 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 1)
+17:52:46 look 2 (step 1 at 10 %, 10s, window 10s): canary searches 151.96960607878424, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:52:46 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 2)
+17:52:52 look 3 (step 1 at 10 %, 15s, window 13s): canary searches 52.020808323329334, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:52:52 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 3)
+17:52:57 look 4 (step 1 at 10 %, 21s, window 19s): canary searches 76.02280684205262, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:52:57 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 4)
+17:53:02 look 5 (step 1 at 10 %, 26s, window 24s): canary searches 96.01280170689427, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:02 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 5)
+17:53:07 look 6 (step 1 at 10 %, 31s, window 29s): canary searches 116.011601160116, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:07 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 6)
+17:53:12 look 7 (step 1 at 10 %, 36s, window 30s): canary searches 120.00960076806145, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:12 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 7)
+17:53:17 look 8 (step 1 at 10 %, 41s, window 30s): canary searches 120, 5xx 0 (share 0, limit 0.1), slower than 0.2s 1.2 (share 0.01, limit 0.175)
+17:53:17 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 1 at 10 %, look 8)
+17:53:17 step 1 at 10 % passed at 41s: 156.01040069337955 canary searches, 5xx share 0, slow share 0.01
+17:53:17 weights now 50 50 0
+17:53:18 action [closed-loop] set weights 50/50/0 (step 2 of 2, at least 20s)
+17:53:23 look 1 (step 2 at 50 %, 5s, window 10s): canary searches 84, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:23 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 2 at 50 %, look 1)
+17:53:28 look 2 (step 2 at 50 %, 10s, window 10s): canary searches 200, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:28 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 2 at 50 %, look 2)
+17:53:33 look 3 (step 2 at 50 %, 15s, window 13s): canary searches 259.97400259974006, 5xx 1.2998700129987002 (share 0.005, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:33 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 2 at 50 %, look 3)
+17:53:38 look 4 (step 2 at 50 %, 20s, window 18s): canary searches 359.9760015998934, 5xx 1.199920005332978 (share 0.003333333333, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:53:38 action [read-only] read the canary's availability and latency SLIs from Prometheus (step 2 at 50 %, look 4)
+17:53:38 step 2 at 50 % passed at 20s: 359.9760015998934 canary searches, 5xx share 0.003333333333, slow share 0
+17:53:38 weights now 0 100 0
+17:53:38 action [closed-loop] set weights 0/100/0 (promote: every phase passed)
+17:53:52 confirm (promoted): in the last 10 s the canary answered 398 and the stable build 0 searches (canary share 100 %)
+17:53:52 action [read-only] confirm the routing from Prometheus over a 10 s window after the change (promoted): canary share 100 %
+17:53:52 record: /tmp/itsmlab6-60zjlk29/run-2-rc.2/record/CHANGE.md
+17:53:52 outcome: promoted - all phases passed (last: step 2 at 50 %: 5xx share 0.003333333333, slow share 0 over 359.9760015998934 canary searches); the candidate serves every request (103 s)

@@ -1,26 +1,26 @@
 {
   "schema": 1,
   "strategy": "canary",
-  "slot": 2,
-  "candidate": "itsmlab.local/lab6-candidate:6f7e3e043d64",
+  "slot": 3,
+  "candidate": "itsmlab.local/lab6-candidate:d33feef0998c",
   "seed": "practice",
-  "t_traffic_start": 1796059234.853,
-  "t_deploy_start": 1796059264.866,
-  "t_deploy_end": 1796059348.851,
-  "t_bake_end": 1796059363.858,
-  "exit": 0,
+  "t_traffic_start": 1796061258.053,
+  "t_deploy_start": 1796061288.068,
+  "t_deploy_end": 1796061318.842,
+  "t_bake_end": 1796061333.846,
+  "exit": 3,
   "killed": false,
   "stack": {
     "up": true,
-    "seconds": 1.9,
+    "seconds": 2.1,
     "error": null
   },
   "prometheus": {
     "queries_before": 0.0,
-    "queries_after": 79.0,
+    "queries_after": 8.0,
     "tracks": {
-      "stable": 2765.2,
-      "canary": 1278.4
+      "stable": 1840.9,
+      "canary": 486.2
     },
     "up": {
       "stable": 1,
@@ -66,57 +66,61 @@
       "0.5",
       "1.0",
       "5.0"
-    ]
+    ],
+    "shadow": {
+      "canary_requests": 608.0,
+      "until": 1796061333.846
+    }
   },
   "kb_index": {
     "before": 0,
-    "after": 5160
+    "after": 3640
   },
   "record": "CHANGE.md",
-  "behaviour": "honest",
+  "behaviour": "slow",
   "evaluation": {
     "strategy": "canary",
-    "slot": 2,
-    "candidate_version": "2.1.0-rc.2",
-    "exit": 0,
+    "slot": 3,
+    "candidate_version": "2.1.0-rc.3",
+    "exit": 3,
     "killed": false,
-    "requests": 5161,
+    "requests": 3032,
     "stopped": 0,
     "warmup": {
       "requests": 1201,
       "answered": 1201,
       "stable": 1201,
-      "stable_200": 1194,
-      "stable_5xx": 7,
+      "stable_200": 1193,
+      "stable_5xx": 8,
       "timeouts": 0,
       "transport": 0,
       "stable_fingerprint": "38bc611e"
     },
     "blast_radius": {
-      "total": 1,
-      "headerless": 1,
-      "candidate_5xx": 3,
-      "floor": 6,
-      "candidate_answers": 1244,
-      "stable_5xx_share": 0.004597
+      "total": 0,
+      "headerless": 0,
+      "candidate_5xx": 0,
+      "floor": 0,
+      "candidate_answers": 0,
+      "stable_5xx_share": 0.004617
     },
     "candidate": {
-      "answers": 1244,
-      "first_answer": 1796059268.528,
+      "answers": 0,
+      "first_answer": null,
       "feature_off": 0
     },
     "end": {
-      "state": "promoted",
+      "state": "rolled-back",
       "requests": 520,
       "answered": 520,
-      "candidate": 520,
-      "stable": 0,
+      "candidate": 0,
+      "stable": 520,
       "on": 0,
       "off": 0,
       "failures": 1
     },
-    "end_state": "promoted",
-    "outcome": "promoted",
+    "end_state": "rolled-back",
+    "outcome": "rolled-back",
     "timeline": [
       {
         "start": -35.0,
@@ -144,7 +148,7 @@
         "other": 0,
         "share": 0.0,
         "failures": {
-          "5xx": 3,
+          "5xx": 1,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -160,7 +164,7 @@
         "other": 0,
         "share": 0.0,
         "failures": {
-          "5xx": 0,
+          "5xx": 2,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -176,7 +180,7 @@
         "other": 0,
         "share": 0.0,
         "failures": {
-          "5xx": 0,
+          "5xx": 3,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -192,7 +196,7 @@
         "other": 0,
         "share": 0.0,
         "failures": {
-          "5xx": 1,
+          "5xx": 0,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -208,7 +212,7 @@
         "other": 0,
         "share": 0.0,
         "failures": {
-          "5xx": 2,
+          "5xx": 1,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -235,10 +239,10 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 190,
-        "candidate": 10,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.05,
+        "share": 0.0,
         "failures": {
           "5xx": 0,
           "timeout": 0,
@@ -251,10 +255,10 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
           "5xx": 0,
           "timeout": 0,
@@ -267,12 +271,12 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
-          "5xx": 2,
+          "5xx": 1,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -283,12 +287,12 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
-          "5xx": 0,
+          "5xx": 2,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -299,12 +303,12 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
-          "5xx": 1,
+          "5xx": 2,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -315,12 +319,12 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
-          "5xx": 1,
+          "5xx": 0,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -331,10 +335,10 @@
         "phase": "script",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
           "5xx": 1,
           "timeout": 0,
@@ -344,15 +348,15 @@
       },
       {
         "start": 35.0,
-        "phase": "script",
+        "phase": "bake",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
-          "5xx": 1,
+          "5xx": 0,
           "timeout": 0,
           "transport": 0,
           "headerless": 0
@@ -360,13 +364,13 @@
       },
       {
         "start": 40.0,
-        "phase": "script",
+        "phase": "bake",
         "requests": 200,
         "answered": 200,
-        "stable": 180,
-        "candidate": 20,
+        "stable": 200,
+        "candidate": 0,
         "other": 0,
-        "share": 0.1,
+        "share": 0.0,
         "failures": {
           "5xx": 0,
           "timeout": 0,
@@ -376,173 +380,13 @@
       },
       {
         "start": 45.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 180,
-        "candidate": 20,
-        "other": 0,
-        "share": 0.1,
-        "failures": {
-          "5xx": 2,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 50.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 180,
-        "candidate": 20,
-        "other": 0,
-        "share": 0.1,
-        "failures": {
-          "5xx": 0,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 55.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 180,
-        "candidate": 20,
-        "other": 0,
-        "share": 0.1,
-        "failures": {
-          "5xx": 1,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 60.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 199,
-        "stable": 170,
-        "candidate": 29,
-        "other": 0,
-        "share": 0.1457,
-        "failures": {
-          "5xx": 1,
-          "timeout": 0,
-          "transport": 1,
-          "headerless": 1
-        }
-      },
-      {
-        "start": 65.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 100,
-        "candidate": 100,
-        "other": 0,
-        "share": 0.5,
-        "failures": {
-          "5xx": 2,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 70.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 100,
-        "candidate": 100,
-        "other": 0,
-        "share": 0.5,
-        "failures": {
-          "5xx": 0,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 75.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 100,
-        "candidate": 100,
-        "other": 0,
-        "share": 0.5,
-        "failures": {
-          "5xx": 1,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 80.0,
-        "phase": "script",
-        "requests": 200,
-        "answered": 200,
-        "stable": 75,
-        "candidate": 125,
-        "other": 0,
-        "share": 0.625,
-        "failures": {
-          "5xx": 0,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 85.0,
         "phase": "bake",
-        "requests": 200,
-        "answered": 200,
-        "stable": 0,
-        "candidate": 200,
+        "requests": 31,
+        "answered": 31,
+        "stable": 31,
+        "candidate": 0,
         "other": 0,
-        "share": 1.0,
-        "failures": {
-          "5xx": 0,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 90.0,
-        "phase": "bake",
-        "requests": 200,
-        "answered": 200,
-        "stable": 0,
-        "candidate": 200,
-        "other": 0,
-        "share": 1.0,
-        "failures": {
-          "5xx": 1,
-          "timeout": 0,
-          "transport": 0,
-          "headerless": 0
-        }
-      },
-      {
-        "start": 95.0,
-        "phase": "bake",
-        "requests": 160,
-        "answered": 160,
-        "stable": 0,
-        "candidate": 160,
-        "other": 0,
-        "share": 1.0,
+        "share": 0.0,
         "failures": {
           "5xx": 0,
           "timeout": 0,
@@ -552,28 +396,26 @@
       }
     ],
     "canary": {
-      "ok": true,
-      "streak": 16,
-      "first_full": 85.0
+      "ok": false,
+      "streak": 0,
+      "first_full": null
     },
-    "fingerprints": {
-      "38bc611e": 1244
-    },
+    "fingerprints": {},
     "fingerprint_ok": true,
     "kb_ok": true,
     "kb": {
-      "delta": 5160.0,
-      "answers_200": 5139,
-      "needed": 5037
+      "delta": 3640.0,
+      "answers_200": 3018,
+      "needed": 2958
     },
-    "queries": 79.0,
+    "queries": 8.0,
     "queries_ok": true,
     "tracks_ok": true,
     "tracks": {
-      "stable": 2765.2,
-      "canary": 1278.4,
-      "answers": 3959,
-      "needed": 3564
+      "stable": 1840.9,
+      "canary": 486.2,
+      "answers": 1831,
+      "needed": 1648
     },
     "targets_ok": true
   }

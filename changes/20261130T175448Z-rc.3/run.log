@@ -1,0 +1,26 @@
+17:54:48 candidate itsmlab.local/lab6-candidate:d33feef0998c, stable ghcr.io/swasik/svcdesk-v2-seeded:2.0.0, strategy canary
+17:54:48 config: SLO window 28d; availability 0.99 (max burn 10); latency 0.95 under 0.2s (max burn 3.5); min_requests 100; interval 5s; timeout 150s; steps 10 50 % for 40 20 s
+17:54:48 Prometheus http://prometheus:9090; Caddy admin http://edge:2019
+17:54:48 gate: 5xx share above 0.1 with >= 5 bad; slower than 0.2s share above 0.175 with >= 8 slow; arrivals below 0.3 of the weight's prediction; min_requests 100
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Recreate 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Recreated 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Starting 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Started 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Waiting 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Healthy 
+17:54:49 svcdesk-canary runs itsmlab.local/lab6-candidate:d33feef0998c
+17:54:49 action [closed-loop] start svcdesk-canary with the candidate at weight 0
+17:54:49 action [read-only] read the canary target's up from Prometheus before sending any traffic
+17:54:49 weights now 0 0 100
+17:54:49 action [closed-loop] set weights 0/0/100 (shadow: nginx mirrors live searches to the candidate, answers thrown away)
+17:54:54 look 1 (shadow, 5s): no data from the canary yet (1 in a row)
+17:54:59 look 2 (shadow, 10s): no data from the canary yet (2 in a row)
+17:55:04 look 3 (shadow, 15s, window 13s): canary searches 458.058, 5xx 0 (share 0, limit 0.1), slower than 0.2s 198.058 (share 0.4323862917, limit 0.175)
+17:55:04 action [read-only] read the canary's availability and latency SLIs from Prometheus (shadow, look 3)
+17:55:04 ROLLBACK: latency in shadow: 198.058 of 458.058 canary searches slower than 0.2s (43.23862917 %) against a 17.5 % threshold
+17:55:04 weights now 100 0 0
+17:55:04 action [closed-loop] set weights 100/0/0 (roll back): latency in shadow: 198.058 of 458.058 canary searches slower than 0.2s (43.23862917 %) against a 17.5 % threshold
+17:55:18 confirm (rolled-back): in the last 10 s the canary answered 0 and the stable build 400.1600640256102 searches (canary share 0 %)
+17:55:18 action [read-only] confirm the routing from Prometheus over a 10 s window after the change (rolled-back): canary share 0 %
+17:55:18 record: /tmp/itsmlab6-60zjlk29/run-3-rc.3/record/CHANGE.md
+17:55:18 outcome: rolled-back - latency in shadow: 198.058 of 458.058 canary searches slower than 0.2s (43.23862917 %) against a 17.5 % threshold (30 s)
