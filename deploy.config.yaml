@@ -1,0 +1,19 @@
+# ai-generated: 50% - the course's example, with the four SLO numbers copied from our own slo.md (Lab 3) and a plan and burn rates Claude chose with the student; BLAST-RADIUS.md defends them
+# deploy.config.yaml - the plan and the thresholds of our release (RELEASE-SPEC.md R-07 to R-11).
+# Baseline: lab3 student (slo.md): window 28d, availability 99 %, latency 95 % within 0.2 s.
+lab6_deploy:
+  slo:
+    window: 28d
+    availability: {objective: 0.99}
+    latency: {objective: 0.95, threshold_seconds: 0.2}
+  gate:
+    availability: {max_burn_rate: 10}  # 10 x (1 - 0.99) = 10 % 5xx share; kb-index's own floor is 0.15 to 0.4 %
+    latency: {max_burn_rate: 3.5}      # 3.5 x (1 - 0.95) = 17.5 % slower than 0.2 s; the honest floor is a few per cent
+    min_requests: 100                  # a step needs 100 canary searches (about 25 s at 10 % of 40 searches a second)
+    interval: 5s
+  steps:
+    - {weight: 10, min_duration: 60s}  # long enough for a hang (k <= 120 searches = 30 s at 4 a second) to show
+    - {weight: 50, min_duration: 20s}
+  timeout: 150s
+  shadow: null
+  flag: null
