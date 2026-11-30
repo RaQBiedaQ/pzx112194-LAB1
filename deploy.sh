@@ -431,12 +431,28 @@ q_count() { echo "sum(increase(http_server_request_duration_seconds_count{$SEL, 
 q_5xx()   { echo "sum(increase(http_server_request_duration_seconds_count{$SEL, track=\"$1\", http_response_status_code=~\"5..\"}[${2}s])) or vector(0)"; }
 q_fast()  { echo "sum(increase(http_server_request_duration_seconds_bucket{$SEL, track=\"$1\", le=\"$LE\"}[${2}s])) or vector(0)"; }
 
+# confirm_routing <promoted|rolled-back>: ITSM-103 of our Lab 4 postmortem. The alert's 5-minute window reported the
+# recovery about a minute after the fault had ended, so the "recovered" time was wrong by the width of the window.
+# After the routing changes we do not wait for a long window to tell us: ten seconds later we read the two tracks over
+# a 10 s window and log which build the users are on now (the canary's share of the last 10 s).
+confirm_routing() {
+  local outcome=$1 at c s share
+  sleep 10
+  at=$(( $(now_s) - 2 ))
+  c=$(prom_query "$(q_count canary 10)" "$at") || c=0
+  s=$(prom_query "$(q_count stable 10)" "$at") || s=0
+  share=$(calc "($c + $s) > 0 ? 100 * $c / ($c + $s) : 0")
+  log "confirm ($outcome): in the last 10 s the canary answered $c and the stable build $s searches (canary share $share %)"
+  record_action read-only "confirm the routing from Prometheus over a 10 s window after the change ($outcome): canary share $share %"
+}
+
 # rollback_now <reason>: back to the stable build in ONE call (100/0, never 0/0), then the record and exit 3.
 rollback_now() {
   local reason=$1
   log "ROLLBACK: $reason"
   set_weights 100 0 || { sleep 2; set_weights 100 0; } || die "could not set weights 100/0"
   record_action closed-loop "set weights 100/0 (roll back): $reason"
+  confirm_routing rolled-back
   finish rolled-back "$reason"
 }
 
@@ -531,4 +547,5 @@ done
 
 set_weights 0 100 || die "could not promote: weights 0/100 refused"
 record_action closed-loop "set weights 0/100 (promote: every step passed)"
+confirm_routing promoted
 finish promoted "all ${#STEP_WEIGHTS[@]} steps passed (last look: 5xx share $av_share, slow share $lat_share over $total canary searches); the candidate serves every request"
