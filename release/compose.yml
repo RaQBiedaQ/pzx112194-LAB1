@@ -38,7 +38,7 @@ services:
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
-    depends_on: [svcdesk-stable, svcdesk-canary]
+    depends_on: [svcdesk-stable, svcdesk-canary, shadow]
 
   svcdesk-stable:
     <<: *svcdesk
@@ -47,6 +47,14 @@ services:
   svcdesk-canary:
     <<: *svcdesk
     image: ${CANARY_IMAGE:-ghcr.io/swasik/svcdesk-v2-seeded:2.0.0}
+
+  # Stretch 1 (R-29): nginx behind Caddy as a third upstream. With weights 0 0 100 every user search goes through it
+  # to svcdesk-stable and a copy goes to svcdesk-canary, whose answer is thrown away.
+  shadow:
+    image: nginx:1.30.5-alpine
+    configs:
+      - source: nginx
+        target: /etc/nginx/nginx.conf
 
   kb-index:                                          # Lab 3's dependency; no healthcheck: the image has no shell
     image: ghcr.io/swasik/seeded-toxic:2026
@@ -62,6 +70,35 @@ services:
         target: /etc/prometheus/prometheus.yml
 
 configs:
+  # nginx's mirror (the course's recipe, stretch/shadow/compose-shadow.yml): `$$` because Compose would substitute
+  # `$`; a resolver and variables in proxy_pass because deploy.sh recreates svcdesk-canary (a new address);
+  # keepalive_timeout 0 so a slow or hanging candidate's mirror never delays the next user's request; short timeouts
+  # on the mirror (the copy's answer is thrown away).
+  nginx:
+    content: |
+      events {}
+      http {
+        access_log off;
+        resolver 127.0.0.11 valid=5s ipv6=off;
+        server {
+          listen 8080;
+          keepalive_timeout 0;
+          location / {
+            mirror /mirror;
+            mirror_request_body off;
+            set $$stable svcdesk-stable:8080;
+            proxy_pass http://$$stable;
+          }
+          location = /mirror {
+            internal;
+            set $$canary svcdesk-canary:8080;
+            proxy_pass http://$$canary$$request_uri;
+            proxy_connect_timeout 200ms;
+            proxy_send_timeout 200ms;
+            proxy_read_timeout 300ms;
+          }
+        }
+      }
   # Caddy's configuration at start. deploy.sh replaces it at run time through the admin API (POST /load); the
   # skeleton loads this same text with other weights. Keep `admin 0.0.0.0:2019`: without it the admin API listens on
   # the container's own localhost only. Never `weighted_round_robin 0 0` (R-06). A `$` in this block is written `$$`
@@ -72,8 +109,8 @@ configs:
       	admin 0.0.0.0:2019
       }
       :8080 {
-      	reverse_proxy svcdesk-stable:8080 svcdesk-canary:8080 {
-      		lb_policy weighted_round_robin 100 0
+      	reverse_proxy svcdesk-stable:8080 svcdesk-canary:8080 shadow:8080 {
+      		lb_policy weighted_round_robin 100 0 0
       	}
       }
   # Two tracks, one job (R-05): your Lab 3 queries on job="svcdesk" still see the whole service, and one more

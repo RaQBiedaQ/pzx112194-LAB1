@@ -450,41 +450,31 @@ confirm_routing() {
 rollback_now() {
   local reason=$1
   log "ROLLBACK: $reason"
-  set_weights 100 0 || { sleep 2; set_weights 100 0; } || die "could not set weights 100/0"
-  record_action closed-loop "set weights 100/0 (roll back): $reason"
+  set_weights 100 0 0 || { sleep 2; set_weights 100 0 0; } || die "could not set weights 100/0/0"
+  record_action closed-loop "set weights 100/0/0 (roll back): $reason"
   confirm_routing rolled-back
   finish rolled-back "$reason"
 }
 
-start_canary "$CANDIDATE" || die "the candidate did not start"
-record_action closed-loop "start svcdesk-canary with the candidate at weight 0"
-
-# Wait until Prometheus scrapes the canary (the new container is a new target state), so the first look is not blind.
-for _ in $(seq 1 12); do
-  if up=$(prom_query 'sum(up{job="svcdesk", track="canary"})') && check "$up >= 1"; then break; fi
-  sleep 2
-done
-record_action read-only "read the canary target's up from Prometheus before sending any traffic"
-
-for i in "${!STEP_WEIGHTS[@]}"; do
-  w=${STEP_WEIGHTS[$i]}
-  min_s=${STEP_MIN_S[$i]}
-  set_weights $(( 100 - w )) "$w" || rollback_now "could not set weights $(( 100 - w ))/$w"
-  record_action closed-loop "set weights $(( 100 - w ))/$w (step $(( i + 1 )) of ${#STEP_WEIGHTS[@]}, at least ${min_s}s)"
-  step_start=$(now_s)
-  nodata=0
-  promfail=0
-  look=0
+# gate_phase <label> <min seconds> <canary/stable arrivals expected> <min requests>
+# One phase of the release (the shadow, or one weighted step), looked at every $INTERVAL_S seconds until it passes;
+# a failure rolls back and exits. <expected> is the canary's arrivals per stable arrival in the same window: 1 in the
+# shadow (every search is mirrored), w/(100-w) at a weight of w per cent.
+gate_phase() {
+  local label=$1 min_s=$2 factor=$3 min_req=$4
+  local phase_start se left look=0 nodata=0 promfail=0 at win stepwin rc total
+  local arrived_ok c_arr s_arr expected bad5 fast slow av_share lat_share step_total
+  phase_start=$(now_s)
   while true; do
     sleep "$INTERVAL_S"
-    se=$(( $(now_s) - step_start ))
+    se=$(( $(now_s) - phase_start ))
     left=$(time_left_s)
     if check "$left < 12"; then
-      rollback_now "own deadline ($TIMEOUT_S s) is near at step $(( i + 1 )) (${w} %): the candidate was not proven in time"
+      rollback_now "own deadline ($TIMEOUT_S s) is near in $label: the candidate was not proven in time"
     fi
     look=$(( look + 1 ))
     at=$(( $(now_s) - LOOK_LAG ))
-    # windows: never longer than the step has run (the SRE Workbook), never above SHARE_WINDOW
+    # windows: never longer than the phase has run (the SRE Workbook), never above SHARE_WINDOW
     win=$(( se - LOOK_LAG )); (( win > SHARE_WINDOW )) && win=$SHARE_WINDOW; (( win < ARRIVAL_WINDOW )) && win=$ARRIVAL_WINDOW
     stepwin=$(( se - LOOK_LAG )); (( stepwin < ARRIVAL_WINDOW )) && stepwin=$ARRIVAL_WINDOW
 
@@ -498,54 +488,85 @@ for i in "${!STEP_WEIGHTS[@]}"; do
     # arrivals: the canary against the stable build's own count in the same window
     arrived_ok=1
     if (( se >= ARRIVAL_FROM )); then
-      c_arr=0; s_arr=0
       c_arr=$(prom_query "$(q_count canary "$ARRIVAL_WINDOW")" "$at") || c_arr=0
       s_arr=$(prom_query "$(q_count stable "$ARRIVAL_WINDOW")" "$at") || s_arr=0
-      expected=$(calc "$s_arr * $w / (100 - $w)")
+      expected=$(calc "$s_arr * $factor")
       if check "$expected >= 10 && $c_arr < $ARRIVAL_RATIO * $expected"; then
-        record_action read-only "read the canary's arrivals from Prometheus (look $look)"
-        rollback_now "the canary stopped receiving searches: $c_arr in the last ${ARRIVAL_WINDOW}s against about $(calc "int($expected)") predicted by its ${w} % weight and the stable build's $s_arr (hang)"
+        record_action read-only "read the canary's arrivals from Prometheus ($label, look $look)"
+        rollback_now "the canary stopped receiving searches in $label: $c_arr in the last ${ARRIVAL_WINDOW}s against about $(calc "int($expected)") expected from the stable build's $s_arr (hang)"
       fi
       if (( rc == 2 )); then arrived_ok=0; fi
     fi
     if (( rc == 2 )); then
       nodata=$(( nodata + 1 ))
-      log "look $look (step $(( i + 1 )), ${se}s): no data from the canary yet ($nodata in a row)"
-      (( nodata >= 3 && se >= ARRIVAL_FROM )) && rollback_now "no data from the canary for $nodata looks in a row at ${w} %: not a pass"
+      log "look $look ($label, ${se}s): no data from the canary yet ($nodata in a row)"
+      (( nodata >= 3 && se >= ARRIVAL_FROM )) && rollback_now "no data from the canary for $nodata looks in a row in $label: not a pass"
       continue
     fi
     nodata=0
+    if check "$total <= 0"; then
+      nodata=$(( nodata + 1 )); log "look $look ($label, ${se}s): the canary's window holds 0 searches ($nodata in a row)"
+      (( nodata >= 3 && se >= ARRIVAL_FROM )) && rollback_now "the canary received no search for $nodata looks in a row in $label: not a pass"
+      continue
+    fi
 
     bad5=$(prom_query "$(q_5xx canary "$win")" "$at") || bad5=0
     fast=$(prom_query "$(q_fast canary "$win")" "$at") || fast=$total
-    if check "$total <= 0"; then
-      nodata=$(( nodata + 1 )); log "look $look (step $(( i + 1 )), ${se}s): the canary's window holds 0 searches ($nodata in a row)"
-      (( nodata >= 3 && se >= ARRIVAL_FROM )) && rollback_now "the canary received no search for $nodata looks in a row at ${w} %: not a pass"
-      continue
-    fi
     slow=$(calc "($total - $fast) > 0 ? ($total - $fast) : 0")
     av_share=$(calc "$bad5 / $total")
     lat_share=$(calc "$slow / $total")
-    log "look $look (step $(( i + 1 )) ${w} %, ${se}s, window ${win}s): canary searches $total, 5xx $bad5 (share $av_share, limit $AV_THRESHOLD), slower than ${LE}s $slow (share $lat_share, limit $LAT_THRESHOLD)"
-    record_action read-only "read the canary's availability and latency SLIs from Prometheus (look $look)"
+    log "look $look ($label, ${se}s, window ${win}s): canary searches $total, 5xx $bad5 (share $av_share, limit $AV_THRESHOLD), slower than ${LE}s $slow (share $lat_share, limit $LAT_THRESHOLD)"
+    record_action read-only "read the canary's availability and latency SLIs from Prometheus ($label, look $look)"
 
     if check "$bad5 >= $MIN_BAD_AVAIL && $av_share > $AV_THRESHOLD"; then
-      rollback_now "availability: $bad5 of $total canary searches answered 5xx ($(calc "100 * $av_share") %) against a $(calc "100 * $AV_THRESHOLD") % threshold at weight $w"
+      rollback_now "availability in $label: $bad5 of $total canary searches answered 5xx ($(calc "100 * $av_share") %) against a $(calc "100 * $AV_THRESHOLD") % threshold"
     fi
     if check "$slow >= $MIN_BAD_LAT && $lat_share > $LAT_THRESHOLD"; then
-      rollback_now "latency: $slow of $total canary searches slower than ${LE}s ($(calc "100 * $lat_share") %) against a $(calc "100 * $LAT_THRESHOLD") % threshold at weight $w"
+      rollback_now "latency in $label: $slow of $total canary searches slower than ${LE}s ($(calc "100 * $lat_share") %) against a $(calc "100 * $LAT_THRESHOLD") % threshold"
     fi
 
-    # the step's own total since it began (never a window longer than the step has run)
+    # the phase's own total since it began (never a window longer than the phase has run)
     step_total=$(prom_query "$(q_count canary "$stepwin")" "$at") || step_total=0
-    if (( se >= min_s )) && check "$step_total >= $MIN_REQUESTS" && (( arrived_ok == 1 )) && (( se >= ARRIVAL_FROM )); then
-      log "step $(( i + 1 )) passed at ${se}s: $step_total canary searches, 5xx share $av_share, slow share $lat_share"
-      break
+    if (( se >= min_s )) && check "$step_total >= $min_req" && (( arrived_ok == 1 )) && (( se >= ARRIVAL_FROM )); then
+      log "$label passed at ${se}s: $step_total canary searches, 5xx share $av_share, slow share $lat_share"
+      LAST_PHASE="$label: 5xx share $av_share, slow share $lat_share over $total canary searches"
+      return 0
     fi
   done
+}
+
+start_canary "$CANDIDATE" || die "the candidate did not start"
+record_action closed-loop "start svcdesk-canary with the candidate at weight 0"
+
+# Wait until Prometheus scrapes the canary (the new container is a new target state), so the first look is not blind.
+for _ in $(seq 1 12); do
+  if up=$(prom_query 'sum(up{job="svcdesk", track="canary"})') && check "$up >= 1"; then break; fi
+  sleep 2
+done
+record_action read-only "read the canary target's up from Prometheus before sending any traffic"
+
+# Stretch 1 (R-29): the shadow. Before any user reaches the candidate, nginx copies every live search to it and
+# throws its answers away (weights stable/canary/shadow = 0 0 100: users get 2.0.0 through nginx). The hang answers
+# at most 120 searches and a copy stream of 40 a second exhausts that in 3 s, so the shadow runs until the canary
+# track has counted min_requests searches and has not stopped: a candidate that fails here never touches a user.
+SHADOW_TOOL=$(yq -r '.lab6_deploy.shadow.tool // ""' "$CONFIG_FILE")
+SHADOW_MIN_REQUESTS=$(yq -r '.lab6_deploy.shadow.min_requests // 0' "$CONFIG_FILE")
+SHADOW_MIN_S=25
+LAST_PHASE=""
+if [[ -n $SHADOW_TOOL ]] && (( SHADOW_MIN_REQUESTS > 0 )); then
+  set_weights 0 0 100 || rollback_now "could not start the shadow (weights 0/0/100)"
+  record_action closed-loop "set weights 0/0/100 (shadow: $SHADOW_TOOL mirrors live searches to the candidate, answers thrown away)"
+  gate_phase "shadow" "$SHADOW_MIN_S" 1 "$SHADOW_MIN_REQUESTS"
+fi
+
+for i in "${!STEP_WEIGHTS[@]}"; do
+  w=${STEP_WEIGHTS[$i]}
+  set_weights $(( 100 - w )) "$w" 0 || rollback_now "could not set weights $(( 100 - w ))/$w/0"
+  record_action closed-loop "set weights $(( 100 - w ))/$w/0 (step $(( i + 1 )) of ${#STEP_WEIGHTS[@]}, at least ${STEP_MIN_S[$i]}s)"
+  gate_phase "step $(( i + 1 )) at ${w} %" "${STEP_MIN_S[$i]}" "$(calc "$w / (100 - $w)")" "$MIN_REQUESTS"
 done
 
-set_weights 0 100 || die "could not promote: weights 0/100 refused"
-record_action closed-loop "set weights 0/100 (promote: every step passed)"
+set_weights 0 100 0 || die "could not promote: weights 0/100/0 refused"
+record_action closed-loop "set weights 0/100/0 (promote: every phase passed)"
 confirm_routing promoted
-finish promoted "all ${#STEP_WEIGHTS[@]} steps passed (last look: 5xx share $av_share, slow share $lat_share over $total canary searches); the candidate serves every request"
+finish promoted "all phases passed (last: $LAST_PHASE); the candidate serves every request"
