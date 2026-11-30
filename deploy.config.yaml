@@ -12,7 +12,7 @@ lab6_deploy:
     min_requests: 100                  # a step needs 100 canary searches (about 25 s at 10 % of 40 searches a second)
     interval: 5s
   steps:
-    - {weight: 10, min_duration: 60s}  # long enough for a hang (k <= 120 searches = 30 s at 4 a second) to show
+    - {weight: 10, min_duration: 40s}  # the shadow has already caught a hang (k <= 120 searches, 3 s of mirrored traffic)
     - {weight: 50, min_duration: 20s}
   timeout: 150s
   shadow: {tool: nginx, min_requests: 150}   # a shadow of 25 s mirrors about 1000 searches: more than a hang answers (<= 120)

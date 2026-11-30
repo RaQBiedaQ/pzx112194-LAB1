@@ -433,11 +433,11 @@ q_fast()  { echo "sum(increase(http_server_request_duration_seconds_bucket{$SEL,
 
 # confirm_routing <promoted|rolled-back>: ITSM-103 of our Lab 4 postmortem. The alert's 5-minute window reported the
 # recovery about a minute after the fault had ended, so the "recovered" time was wrong by the width of the window.
-# After the routing changes we do not wait for a long window to tell us: ten seconds later we read the two tracks over
+# After the routing changes we do not wait for a long window to tell us: fourteen seconds later we read the two tracks over
 # a 10 s window and log which build the users are on now (the canary's share of the last 10 s).
 confirm_routing() {
   local outcome=$1 at c s share
-  sleep 10
+  sleep 14
   at=$(( $(now_s) - 2 ))
   c=$(prom_query "$(q_count canary 10)" "$at") || c=0
   s=$(prom_query "$(q_count stable 10)" "$at") || s=0
