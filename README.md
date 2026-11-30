@@ -533,3 +533,16 @@ still fails, paste the complete error on the forum.
 | `mutation/` | Stretch 1: the course module `slaclock.py` and its README |
 
 The practice set `lab5-practice/`, the skeleton folder `pipeline/` and `semgrep-example/` are kept outside the repository: they hold fake credentials, vulnerable pins and a second copy of the workflows by design.
+
+## Lab 6 package (this repository root)
+
+| file | what it is |
+|---|---|
+| `HANDOUT.md`, `RELEASE-SPEC.md` | the Lab 6 handout and the whole rulebook (R-01 to R-34) |
+| `CHECKS.md` | every published Tier A check |
+| `release/compose.yml` | the release stack: Caddy, two `svcdesk` tracks, `kb-index`, Prometheus (R-01 to R-06) |
+| `deploy.sh`, `deploy.config.yaml` | the release and its plan: a canary with a gate that rolls back (R-07 to R-15) |
+| `changes/` | the four practice runs saved by `itsmlab verify 6 --save` (R-26) |
+| `BLAST-RADIUS.md` | the reasoning artifact of Lab 6 (R-28) |
+| `deploy-skeleton.sh`, `deploy.config.example.yaml`, `BLAST-RADIUS-template.md`, `CHANGE-template.md` | the course's templates |
+| `checkpoint/`, `stretch/` | the course's checkpoint SLO and postmortem, and the Stretch recipes |

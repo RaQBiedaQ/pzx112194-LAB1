@@ -1,0 +1,26 @@
+17:19:48 candidate itsmlab.local/lab6-candidate:db9fa31632b1, stable ghcr.io/swasik/svcdesk-v2-seeded:2.0.0, strategy canary
+17:19:48 config: SLO window 28d; availability 0.99 (max burn 10); latency 0.95 under 0.2s (max burn 3.5); min_requests 100; interval 5s; timeout 150s; steps 10 50 % for 60 20 s
+17:19:48 Prometheus http://prometheus:9090; Caddy admin http://edge:2019
+17:19:48 gate: 5xx share above 0.1 with >= 5 bad; slower than 0.2s share above 0.175 with >= 8 slow; arrivals below 0.3 of the weight's prediction; min_requests 100
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Recreate 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Recreated 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Starting 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Started 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Waiting 
+ Container itsmlab6-0c9a453f-svcdesk-canary-1 Healthy 
+17:19:49 svcdesk-canary runs itsmlab.local/lab6-candidate:db9fa31632b1
+17:19:49 action [closed-loop] start svcdesk-canary with the candidate at weight 0
+17:19:49 action [read-only] read the canary target's up from Prometheus before sending any traffic
+17:19:49 weights now 90 10
+17:19:49 action [closed-loop] set weights 90/10 (step 1 of 2, at least 60s)
+17:19:54 look 1 (step 1, 5s): no data from the canary yet (1 in a row)
+17:19:59 look 2 (step 1 10 %, 10s, window 10s): canary searches 23.284, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:19:59 action [read-only] read the canary's availability and latency SLIs from Prometheus (look 2)
+17:20:04 look 3 (step 1 10 %, 15s, window 13s): canary searches 41.23156947084125, 5xx 0 (share 0, limit 0.1), slower than 0.2s 0 (share 0, limit 0.175)
+17:20:04 action [read-only] read the canary's availability and latency SLIs from Prometheus (look 3)
+17:20:09 action [read-only] read the canary's arrivals from Prometheus (look 4)
+17:20:09 ROLLBACK: the canary stopped receiving searches: 0 in the last 10s against about 40 predicted by its 10 % weight and the stable build's 362.14485794317727 (hang)
+17:20:09 weights now 100 0
+17:20:09 action [closed-loop] set weights 100/0 (roll back): the canary stopped receiving searches: 0 in the last 10s against about 40 predicted by its 10 % weight and the stable build's 362.14485794317727 (hang)
+17:20:09 record: /tmp/itsmlab6-kvu3xbgp/run-1-rc.1/record/CHANGE.md
+17:20:09 outcome: rolled-back - the canary stopped receiving searches: 0 in the last 10s against about 40 predicted by its 10 % weight and the stable build's 362.14485794317727 (hang) (21 s)
