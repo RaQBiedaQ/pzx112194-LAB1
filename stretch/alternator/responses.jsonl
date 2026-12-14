@@ -1,0 +1,12 @@
+{"TableDescription":{"TableName":"ticket_notes","BillingMode":"PAY_PER_REQUEST","AttributeDefinitions":[{"AttributeName":"ticket_id","AttributeType":"S"},{"AttributeName":"n","AttributeType":"N"}],"KeySchema":[{"AttributeName":"ticket_id","KeyType":"HASH"},{"AttributeName":"n","KeyType":"RANGE"}],"CreationDateTime":1797261436.629,"TableStatus":"ACTIVE","TableId":"727e2050-f7d1-11f1-b026-48af53ccc7ef"}}
+{}
+{}
+{}
+{}
+{"Item":{"ticket_id":{"S":"INC-1001"},"n":{"N":"2"},"author":{"S":"agent-a"},"text":{"S":"Password reset sent"}}}
+{"Count":3,"ScannedCount":3,"Items":[{"ticket_id":{"S":"INC-1001"},"n":{"N":"1"},"author":{"S":"agent-a"},"text":{"S":"Customer cannot log in"}},{"ticket_id":{"S":"INC-1001"},"n":{"N":"2"},"author":{"S":"agent-a"},"text":{"S":"Password reset sent"}},{"ticket_id":{"S":"INC-1001"},"n":{"N":"3"},"author":{"S":"agent-b"},"text":{"S":"Customer confirmed access"}}]}
+{"__type":"com.amazonaws.dynamodb.v20120810#ConditionalCheckFailedException","message":"The conditional request failed"}
+{"Attributes":{"ticket_id":{"S":"INC-1002"},"n":{"N":"1"},"author":{"S":"agent-b"},"text":{"S":"Disk cleaned up"}}}
+{"Count":2,"ScannedCount":2,"Items":[{"ticket_id":{"S":"INC-1001"},"n":{"N":"2"},"author":{"S":"agent-a"},"text":{"S":"Password reset sent"}},{"ticket_id":{"S":"INC-1001"},"n":{"N":"3"},"author":{"S":"agent-b"},"text":{"S":"Customer confirmed access"}}]}
+{}
+{"TableDescription":{"TableName":"ticket_notes","TableSizeBytes":0,"TableStatus":"DELETING","TableArn":"arn:scylla:alternator:alternator_ticket_notes:scylla:table/ticket_notes","TableId":"727e2050-f7d1-11f1-b026-48af53ccc7ef","BillingModeSummary":{"LastUpdateToPayPerRequestDateTime":1797261436.629,"BillingMode":"PAY_PER_REQUEST"},"ProvisionedThroughput":{"ReadCapacityUnits":0,"WriteCapacityUnits":0,"NumberOfDecreasesToday":0},"WarmThroughput":{"ReadUnitsPerSecond":0,"WriteUnitsPerSecond":0,"Status":"DELETING"}}}

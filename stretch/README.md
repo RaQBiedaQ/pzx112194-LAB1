@@ -1,159 +1,165 @@
-<!-- ai-generated: 100% - Claude Code (Opus 5.5) wrote and tested these recipes from the course's Lab 6 design; the lecturer reviews them -->
-# Lab 6 Stretch - four options, any two
+<!-- ai-generated: 100% - Claude Code (Opus 5.5) wrote and tested these recipes from the course's Lab 7 design; the lecturer reviews them -->
+# Lab 7 Stretch - four options, any two
 
-Each option lifts the grade band equally; any two of the four earn Stretch (R-34). The rules are RELEASE-SPEC.md
-section 9; this folder has a starting point for each. The recipes were tested on 30 September 2026 with the pinned
-images; the timings, the thresholds and the gate are still yours.
+Each option lifts the grade band equally; any two of the four earn Stretch. The rules are DATA-SPEC.md section 7
+(D-21 to D-24); this folder has a starting point for each. Every recipe was run on 30 September 2026 against the
+package's `ring/compose.yml` (ScyllaDB 2026.3.2, three nodes, `--smp 1 --memory 1G`), and again on 11 December 2026 on
+2026.4.1, the pin since then; the data, the queries and the write-ups are yours.
 
-| option | rule | what you add | starting point |
+| option | rule | what you add to your repository | starting point |
 |---|---|---|---|
-| 1 `shadow` | R-29 | a mirroring proxy in the stack; `shadow:` in `deploy.config.yaml`; a shadow phase in `deploy.sh` | [shadow/compose-shadow.yml](shadow/compose-shadow.yml) |
-| 2 `feature-flag` | R-31 | `flagd` in the stack; `flag:` in `deploy.config.yaml`; a flag path in `deploy.sh` | [flagd/compose-flagd.yml](flagd/compose-flagd.yml), [flagd/set-flag.sh](flagd/set-flag.sh) |
-| 3 `argo-rollouts` | R-32 | `k8s/rollouts/`: the kind configuration, a Rollout, an AnalysisTemplate, two evidence files | [k8s/](k8s/) |
-| 4 `postmortem-action` | R-33 | front matter and `## Postmortem action` in `BLAST-RADIUS.md`, and the commit it names | below |
+| 1 `vector-search` | D-21 | `stretch/vector/`: a compose file, `vector.cql`, `transcript.md` | [vector/compose.override.yml](vector/compose.override.yml), [vector/vector.example.cql](vector/vector.example.cql) |
+| 2 `alternator` | D-22 | `stretch/alternator/requests.jsonl` and `responses.jsonl` | [alternator/compose.override.yml](alternator/compose.override.yml), [alternator/send.sh](alternator/send.sh), [alternator/requests.example.jsonl](alternator/requests.example.jsonl) |
+| 3 `index-is-a-view` | D-23 | `stretch/index.cql` and `stretch/index.md` | [index.example.cql](index.example.cql) |
+| 4 `shard-per-core` | D-24 | `stretch/shards.md` (and the override you ran) | [shards/compose.override.yml](shards/compose.override.yml), [shards/prometheus-scylla.yml](shards/prometheus-scylla.yml) |
 
-## 1. Shadow traffic (R-29)
+**Your `ring/compose.yml` never changes.** Options 1, 2 and 4 change the nodes' command, and D-01 (check 1.01) wants
+the ring file exactly as it is, so each of them is an *override*: a second compose file given after the first with
+another `-f`. An override replaces a service's whole `command`, which is why each one repeats D-01's flags with its own
+added; if your ring's command differs from the package's, change the override the same way. The overrides use the
+ring's service names (`n1`, `n2`, `n3`) and its `RING_NET`, so they follow the ring if you moved it to another subnet.
+Applying one restarts the three nodes at once (about 30 s with `--wait`, measured); your keyspaces and data stay.
+Back to the plain ring:
 
-Caddy 2.11.4 cannot mirror (issue #4211), so another proxy does: this recipe uses nginx 1.30.5's `mirror`. It puts
-nginx **behind** Caddy, as a third upstream called `shadow` that proxies every request to `svcdesk-stable` and a
-copy of it to `svcdesk-canary`, discarding the copy's answer. Caddy's weights then switch the shadow on and off
-through the admin API your script already uses, and `edge` stays the entry and the admin API (R-13):
+    docker compose -f ring/compose.yml up -d --wait --remove-orphans
 
-| weights (stable, canary, shadow) | what the users get | what the candidate gets |
-|---|---|---|
-| `100 0 0` | 2.0.0 | nothing |
-| `0 0 100` | 2.0.0, through nginx | a copy of every search, answers thrown away |
-| `90 10 0` | 2.0.0 and, for 10 %, the candidate | its 10 % |
-| `0 100 0` | the candidate | everything |
+The `.example` files are examples, not deliverables: copy them to the deliverable's name and make them yours. Every
+file you add carries your AI-disclosure line, except the two `.jsonl` files (JSON Lines has no comments). Stop every
+Stretch stack before `itsmlab verify 7`: the checker brings up its own ring beside yours.
 
-`edge` stays Caddy (R-02): the runner's traffic enters there and your script's weights live there, so the mirror is
-a third upstream behind it, as in the table (Envoy's `request_mirror_policies` or Traefik's mirroring service would
-take nginx's place the same way). `deploy.config.yaml` declares it: `shadow: {tool: nginx, min_requests: 150}`.
-R-29 checks that the canary track counted at least 20 searches before the candidate answered a user - that is the
-evidence, not a safe length: a hang answers up to 120 searches before it stops, so a shadow that ends before its
-121st mirrored search can let a hang through to your users.
+## 1. Vector search (D-21)
 
-The comments in the recipe explain its four details: `$$` for every nginx variable inside a Compose `content:`
-block; a `resolver` and variables in `proxy_pass`, because your script recreates `svcdesk-canary` and nginx would
-otherwise mirror to the old container's address for ever; `keepalive_timeout 0`, because nginx holds a connection
-until its mirror subrequest ends and a slow or hanging candidate would delay the next user's request on it; and
-short timeouts on the mirror. Measured: behind the slow, the errors and the hanging candidate, users saw only
-2.0.0's answers, no failure beyond `kb-index`'s own, and a p99 of about 0.22 s.
+Never graded-critical: ScyllaDB's documentation says vector search is "available only in ScyllaDB Cloud". It works
+on the lab's ring with a separate process, `vector-store`, that builds the index from the table's change log and
+answers the nearest-neighbour part of a query; the node asks it at the address given by `--vector-store-primary-uri`.
 
-The bad candidates must be caught in the shadow: R-29 wants no user answered by a bad candidate's build and a blast
-radius of at most 5. Two facts decide how long the shadow must run. The hang's counter counts mirrored searches too,
-so at 40 a second it stops answering within 3 s of the mirror starting - and from then on its searches simply stop
-arriving in your Prometheus. Wait for more than 120 of them before you trust the shadow. And a mirrored copy is observed like any search, so a shadow of 20 s gives the gate
-about 800 canary searches: more than any weighted step.
+    cp <package>/stretch/vector/compose.override.yml stretch/vector/
+    docker compose -f ring/compose.yml -f stretch/vector/compose.override.yml up -d --wait
+    docker compose -f ring/compose.yml -f stretch/vector/compose.override.yml exec n1 curl -s http://vector-store:6080/api/v1/info
+    #   {"engine":"usearch-2.22.0","service":"vector-store","version":"1.11.0"}
 
-## 2. A feature flag (R-31)
+Write `stretch/vector/vector.cql` (start from [vector.example.cql](vector/vector.example.cql): a table with a
+`vector<float, N>` column, `CREATE CUSTOM INDEX ... USING 'vector_index'`, some rows), apply it, and wait until the
+index says `SERVING`:
 
-In flag mode every `svcdesk-v2-seeded` build asks flagd, on every search, whether `svcdesk-2-1` is on for it (RELEASE-SPEC.md
-section 2.2). The candidate with the flag off is 2.0.0; with the flag on it is itself. A flag run therefore goes:
-the candidate into `svcdesk-canary` and the weights to `0 100` while the flag is off for everyone (dark: every user
-gets 2.0.0's path); then the flag on for a few per cent of searches, gated on the series with
-`feature_flag_variant="on"`; then promoted (flag on for 100 %, the candidate serving everything) or rolled back (flag
-off, whichever build serves).
+    docker compose -f ring/compose.yml -f stretch/vector/compose.override.yml exec -T n1 cqlsh < stretch/vector/vector.cql
+    docker compose -f ring/compose.yml -f stretch/vector/compose.override.yml exec n1 curl -s http://vector-store:6080/api/v1/indexes
+    #   [{"keyspace":"vec","index":"tickets_embedding_idx", ... ,"status":"SERVING","count":3,"build_progress":100.0}]
+    docker compose -f ring/compose.yml exec n1 cqlsh -e "SELECT ticket_id, title FROM vec.tickets ORDER BY embedding ANN OF [0.9, 0.1, 0.0] LIMIT 2;"
 
-[flagd/compose-flagd.yml](flagd/compose-flagd.yml) adds flagd v0.17.0 with the flag off and `SVCDESK_V2_FLAGS_URL`
-on both svcdesk services (through `x-svcdesk`, so R-03 still holds). [flagd/set-flag.sh](flagd/set-flag.sh) is one
-function, `set_flag_percent <0-100>`, to paste into `deploy.sh`: it writes a flag file with flagd's `fractional`
-(`["on", p], ["off", 100 - p]`) and copies it into the container with `docker compose cp`; flagd notices within about a
-second. Its comment explains the one trap measured: a file flagd cannot read makes it stop watching for good, and
-every later change is silently ignored.
+`stretch/vector/transcript.md` holds that query and its rows, as cqlsh printed them - the checker reads it for
+consistency with `vector.cql` (the table, the column, `ANN OF`). What was measured, so you recognise it:
 
-The flag file starts with the flag **on** for everyone, because the four Core runs are canary runs: with the flag
-off every candidate behaves as 2.0.0, and a gate would promote the three bad ones. A flag run therefore begins by
-turning it off. flagd reloads only a file that is world-readable and newer than the last (set-flag.sh does both).
+- Asked too early, while the index still says `INITIALIZING`, the query fails with `Vector Store error: HTTP status
+  503 Service Unavailable, message: Index vec.tickets_embedding_idx is not available yet as it is still being
+  constructed`. A few rows take about a second.
+- `LIMIT` is required with `ANN OF` (1 to 1000), and the answer always fills it: the last rows are simply the next
+  nearest, however far.
+- With `vector-store` stopped, every key lookup still works and `ANN OF` fails with `Vector Store service is
+  unavailable`; started again, it rebuilds the index from the table (it keeps it in memory) and answered within 4 s.
+- The keyspace of D-03 (tablets, RF 3) accepts a vector index, unlike a secondary index (option 3): it is not a view.
+- `scylladb/vector-store:latest` is the old 1.5.1; pin 1.11.0 as the override does. vector-store takes about 20 MiB
+  idle and 75-110 MiB with a small index.
 
-`deploy.config.yaml` declares `flag: {name: svcdesk-2-1, steps: [{percent: 10, min_duration: 30s}, ...]}`. The
-runner then adds two runs with `RELEASE_STRATEGY=flag`: the honest candidate and one bad one. Your script reads
-`RELEASE_STRATEGY` and takes the flag path; the skeleton's `finish` skips its weight check in a flag run, because
-there the flag, not the weights, decides who gets the candidate. In the honest flag run R-31 wants a ramp, as R-22
-does for weights: at least three consecutive 5 s buckets with 1 to 60 % of the candidate's answers `on`.
+## 2. Alternator (D-22)
 
-## 3. Argo Rollouts on kind (R-32)
+Alternator is ScyllaDB's DynamoDB-compatible API: JSON over HTTP, one `POST` per call, the operation in the
+`X-Amz-Target` header. It needs no client library - `curl` is enough - and on this ring no AWS keys either: request
+signing is only checked when an operator turns `alternator_enforce_authorization` on, which the course's
+`scylla.yaml` does not.
 
-The Kubernetes track: optional, never required, and the least machine-checkable option - what is checked is that
-the files agree with each other and with `deploy.config.yaml`, not that the cluster existed. The whole cluster -
-kind's node with Argo Rollouts, Prometheus, `kb-index`, ten `svcdesk` pods and the traffic - peaked at about 1.5 GB
-(measured); keep 2 GB free. The tools: kind v0.33.0, kubectl 1.35 and the `kubectl-argo-rollouts` plugin v1.10.0.
+    cp <package>/stretch/alternator/compose.override.yml <package>/stretch/alternator/send.sh stretch/alternator/
+    docker compose -f ring/compose.yml -f stretch/alternator/compose.override.yml up -d --wait
+    curl -s http://127.0.0.1:8000/                                     # healthy: 127.0.0.1:8000
+    curl -s http://127.0.0.1:8000/ -H 'X-Amz-Target: DynamoDB_20120810.ListTables' -d '{}'
+    #   {"TableNames":[]}
 
-| from `k8s/` | to your repository |
+Then the calls you want to make - at least a `CreateTable`, a `PutItem`, a `GetItem` and a `Query` - one per line of
+`stretch/alternator/requests.jsonl`, each `{"target": "DynamoDB_20120810.<Operation>", "body": {...}}` (the body is
+exactly what you would pass to `curl -d`); [requests.example.jsonl](alternator/requests.example.jsonl) is the shape.
+One `curl` per line, the answers one per line:
+
+    bash stretch/alternator/send.sh < stretch/alternator/requests.jsonl > stretch/alternator/responses.jsonl
+
+`responses.jsonl` line *i* is the body of the answer to request *i*, as the server sent it: `{}` for a `PutItem`,
+`{"Item": ...}` for a `GetItem`, `{"__type": "...#ConditionalCheckFailedException", ...}` for a condition that
+failed - an error is an answer too. The checker starts Alternator on its own fresh ring with the same two options,
+sends your requests in order, and compares its answers with yours as JSON, ignoring what a repeat cannot reproduce.
+Measured by sending the same requests to two fresh rings, only these differ:
+
+| operation | fields that differ between runs |
 |---|---|
-| [kind-config.yaml](k8s/kind-config.yaml) | `k8s/rollouts/kind-config.yaml`, the node image line unchanged |
-| [rollout.yaml](k8s/rollout.yaml) | `k8s/rollouts/rollout.yaml`: a canary of at least two `setWeight` steps and a background analysis |
-| [analysistemplate.yaml](k8s/analysistemplate.yaml) | `k8s/rollouts/analysistemplate.yaml`: one Prometheus metric per SLI, your gate's thresholds, and a throughput floor |
+| `CreateTable` | `TableDescription.CreationDateTime`, `TableDescription.TableId` |
+| `DescribeTable` | `Table.CreationDateTime`, `Table.TableId`, `Table.BillingModeSummary.LastUpdateToPayPerRequestDateTime` |
+| `DeleteTable` | `TableDescription.TableId`, `TableDescription.BillingModeSummary.LastUpdateToPayPerRequestDateTime` |
+| `DescribeEndpoints` | `Endpoints[].Address` - it echoes the address you called, so leave it out |
 
-    kind create cluster --config k8s/rollouts/kind-config.yaml
-    kubectl create namespace argo-rollouts
-    kubectl apply --server-side -n argo-rollouts -f https://github.com/argoproj/argo-rollouts/releases/download/v1.10.0/install.yaml
+Everything else came back identical, including `Query` and `Scan` order. Make your file replayable: start from a table
+that does not exist, read with `"ConsistentRead": true`, and end with `DeleteTable`, so sending it twice to your own
+ring gives the same answers twice. One trap, measured: a table with `GlobalSecondaryIndexes` or
+`LocalSecondaryIndexes` is refused on the one-rack ring (`GlobalSecondaryIndexes and LocalSecondaryIndexes on a table
+using tablets require the number of racks in the cluster to be either 1 or 3`) - a DynamoDB index is a materialized
+view underneath, as option 3 shows for CQL. `--alternator-write-isolation always` makes every write a lightweight
+transaction (Paxos), which is what makes a `ConditionExpression` safe (ScyllaDB's Alternator documentation).
 
-`--server-side` is needed: without it two of the CRDs fail with `metadata.annotations: Too long`. The node pulls the
-published images itself. `kind load docker-image --name itsm-lab6 <image>` is only for an image you built, and on
-Docker's containerd image store it fails on a multi-platform image with `content digest ... not found`; then
-`docker save --platform linux/amd64 <image> -o image.tar` and `kind load image-archive --name itsm-lab6 image.tar`.
+## 3. A secondary index is a materialized view (D-23)
 
-The rest of the cluster is yours: `kb-index` (a Deployment and a Service with your login), a Service `svcdesk` over
-the pods labelled `app: svcdesk`, and a Prometheus (`prom/prometheus:v3.15.0`, with a ServiceAccount that may
-`list` and `watch` pods) that scrapes every svcdesk pod every 5 s and keeps the two pod labels the template selects
-by:
+Your keyspace of D-03 refuses an index on the one-rack ring:
 
-    scrape_configs:
-      - job_name: svcdesk
-        scrape_interval: 5s
-        kubernetes_sd_configs: [{role: pod, namespaces: {names: [default]}}]
-        relabel_configs:
-          - {source_labels: [__meta_kubernetes_pod_label_app, __meta_kubernetes_pod_container_port_name], regex: svcdesk;http, action: keep}
-          - {source_labels: [__meta_kubernetes_pod_label_rollouts_pod_template_hash], target_label: rollouts_pod_template_hash}
-          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+    Materialized views and secondary indexes are not supported on the keyspace 'gh': The keyspace 'gh' is required
+    to be RF-rack-valid. That condition is violated for DC 'datacenter1': RF=3 vs. rack count=1.
 
-Then the users: 40 searches a second from inside the cluster, **one connection per request**. A kept-alive
-connection stays on the pod it first reached, so a canary created later would see almost nothing, and
-`kubectl port-forward` reaches one pod. oha does it:
+A tablets keyspace takes views only when, in each datacenter, the replication factor is 1 or the number of racks.
+So `stretch/index.cql` creates a keyspace with `tablets = {'enabled': false}`, a copy of one of your tables in it (same
+columns, same key) and an index on it - [index.example.cql](index.example.cql) is the skeleton, with `IF NOT EXISTS`
+everywhere because the checker applies your file on its own ring and then looks for the index's view.
+`stretch/index.md` shows `system_schema.views` before and after, as cqlsh printed it:
 
-    kubectl run traffic --image=ghcr.io/hatoo/oha:1.16.0 --restart=Never -- -z 30m -q 40 --latency-correction \
-      --disable-keepalive -t 1s --no-tui 'http://svcdesk:8080/kb/search?q=itsmlab'
+    docker compose -f ring/compose.yml exec n1 cqlsh -e "SELECT keyspace_name, view_name, base_table_name FROM system_schema.views;"
+    docker compose -f ring/compose.yml exec -T n1 cqlsh < stretch/index.cql
+    docker compose -f ring/compose.yml exec n1 cqlsh -e "SELECT keyspace_name, view_name, base_table_name FROM system_schema.views;"
 
-Release the honest candidate and the **hang** (`kubectl argo rollouts set image svcdesk svcdesk=<image>`; the
-published tags carry the seed `practice`, so `itsmlab release 6` tells you which is which). The bad release must be the
-hang (R-32): a template that watches only the error and slow shares aborts the other two and promotes the hang, whose
-searches are never observed. After each release:
+Before: `(0 rows)`. After: one view, named after the index with `_index` appended, whose base table is yours. Show
+its columns too (`SELECT column_name, kind, position, type FROM system_schema.columns WHERE keyspace_name = '...'
+AND table_name = '<index>_index';`): the indexed column is its partition key, and your table's key follows as
+clustering columns. Then say in `index.md` what that means for the column you chose. An index on `actor` is a table
+partitioned by actor - measured: 1,200 rows of one actor spread over 300 bucketed partitions of the base table put a
+1,200-row partition into the index's view, and after a flush `system.large_partitions` recorded the view, not the
+table (D-12's conviction, for a table you never created). To watch it on your ring, after applying the file:
+`./itsmlab.sh load 7 --keyspace-from stretch/index.cql` loads the practice slice into the copy (B as for the draft:
+`lab7_ai_draft.buckets` when your front matter has it, else a `-- buckets: <B>` comment above the table; `load 7`
+prints which), and `./itsmlab.sh guardrails 7 --keyspace <the copy's keyspace>` reads the index's view with its table
+and names it under `convicted:` when a partition of it is too large.
 
-    kubectl get rollout,analysisrun -o json > k8s/rollouts/evidence/honest.json     # then bad.json
+## 4. Shard per core (D-24)
 
-The honest file must show an `AnalysisRun` `Successful` and the Rollout healthy on the candidate's image (about 70 s:
-the two pauses and the promotion); the bad one - the hang - an `AnalysisRun` `Failed` and the Rollout aborted. To start each
-release from 2.0.0, `kubectl delete rollout svcdesk` and apply `rollout.yaml` again (its AnalysisRuns go with it).
-Measured with the recipe and the checkpoint's thresholds: the errors and the slow candidate aborted about 21 s after
-`set image`, at the first measurement; the hang 30-36 s after, about 10 s after it stopped answering.
+ScyllaDB runs one shard per core, each with its own memory and its own share of the data, and every metric it
+exports on port 9180 carries a `shard` label. The lab's ring runs one shard per node, so the label has one value;
+the recipe starts n3 with `--smp 2` and puts Lab 3's Prometheus image beside the ring to scrape all three.
 
-The template's comments explain three traps, each measured: a first measurement at once reads an empty result and
-aborts an honest release (hence `initialDelay`); the SLIs alone promote the hang, whose searches are never observed
-(hence the throughput floor); and `rate()` of a pod a few seconds old reads far below its true rate (hence
-`irate()`). No data - an empty result or NaN - is a failed measurement, never a pass.
+**Do it on a throwaway ring.** Raising a node from one shard to two works with data in it, but going back does not:
+n3 started again with `--smp 1` refuses to start, for good (`Detected a tablet with invalid replica shard, reducing
+shard count with tablet-enabled tables is not yet supported. Replace the node instead.`, measured). So stop your ring
+(it keeps its data), run a second one under another project name and subnet, and remove it afterwards:
 
-## 4. The postmortem action (R-33)
+    docker compose -f ring/compose.yml stop
+    export RING_NET=172.28.71 RING_CQL_PORT=19042               # PowerShell: $env:RING_NET="172.28.71"; ...
+    docker compose -p itsm-lab7-shards -f ring/compose.yml -f stretch/shards/compose.override.yml up -d --wait
+    #   open http://127.0.0.1:9091 (Status > Target health: n1:9180, n2:9180, n3:9180 up), then the query below
+    docker compose -p itsm-lab7-shards -f ring/compose.yml -f stretch/shards/compose.override.yml down -v
+    unset RING_NET RING_CQL_PORT
+    docker compose -f ring/compose.yml start                     # three UN again after about 15 s
 
-Lab 4's postmortem ended with action items. Implement one of them in this release process and show it by commit.
-The Action Items table of your declared Lab 4 baseline - your accepted Lab 4 submission's `postmortem.md`
-(`baselines: {lab4: student}`) or the course's [../checkpoint/postmortem.md](../checkpoint/postmortem.md)
-(`{lab4: checkpoint}`) - has a Bug column; pick a row your release process can honestly implement.
+A query that shows the label per node - one series per (node, shard) pair:
 
-1. Make the change in its own commit - it must change `deploy.sh`, `deploy.config.yaml` or a file under `release/`
-   - and push it; it must be an ancestor of the commit you submit.
-2. Put the front matter at the very top of `BLAST-RADIUS.md` (the template has it commented out):
+    group by (instance, shard) (scylla_reactor_utilization)
 
-       ---
-       lab6_blast_radius:
-         postmortem_action: {bug: <the row's Bug, as written>, commit: <the full 40-character sha, from git rev-parse>}
-       ---
+Measured: `{instance="n1:9180", shard="0"}`, `{instance="n2:9180", shard="0"}`, `{instance="n3:9180", shard="0"}`,
+`{instance="n3:9180", shard="1"}`. `stretch/shards.md` holds your query and its result as Prometheus printed it (the
+table view, or `curl -s -G http://127.0.0.1:9091/api/v1/query --data-urlencode 'query=...'`), names the node you gave
+two shards, and says what you read in it. Worth a look while you are there: `scylla_memory_total_memory` - `--memory
+1G` is the node's total, so each of n3's two shards gets half of what n1's one shard has.
 
-   and your AI-disclosure line on the line after the closing `---`. The row's Action Item text, quoted in full, names
-   it too (any row, RELEASE-SPEC R-33), and it is the way to name a row whose Bug cell has no id (`none`, `-`,
-   empty): `bug: "Keep a runbook step for checkout pages"`. A placeholder such as `none` names no row and fails; so
-   does an id or text that more than one row has.
-3. Write `## Postmortem action`, at least 400 characters: what the postmortem found, what the action item asked for,
-   what your commit does about it, and how a run of your `deploy.sh` shows it working - or where it stops short.
-
-The row is your choice, and the section is read by the lecturer.
+The recipe's Prometheus is `prom/prometheus:v3.15.0` with the scrape job inline. To use Lab 3's own Prometheus
+instead, [shards/prometheus-scylla.yml](shards/prometheus-scylla.yml) is the job to paste into its configuration,
+with what it needs to reach the ring's network.

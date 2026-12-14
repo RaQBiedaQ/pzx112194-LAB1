@@ -1,0 +1,12 @@
+{"target":"DynamoDB_20120810.CreateTable","body":{"TableName":"ticket_notes","BillingMode":"PAY_PER_REQUEST","AttributeDefinitions":[{"AttributeName":"ticket_id","AttributeType":"S"},{"AttributeName":"n","AttributeType":"N"}],"KeySchema":[{"AttributeName":"ticket_id","KeyType":"HASH"},{"AttributeName":"n","KeyType":"RANGE"}]}}
+{"target":"DynamoDB_20120810.PutItem","body":{"TableName":"ticket_notes","Item":{"ticket_id":{"S":"INC-1001"},"n":{"N":"1"},"text":{"S":"Customer cannot log in"},"author":{"S":"agent-a"}}}}
+{"target":"DynamoDB_20120810.PutItem","body":{"TableName":"ticket_notes","Item":{"ticket_id":{"S":"INC-1001"},"n":{"N":"2"},"text":{"S":"Password reset sent"},"author":{"S":"agent-a"}}}}
+{"target":"DynamoDB_20120810.PutItem","body":{"TableName":"ticket_notes","Item":{"ticket_id":{"S":"INC-1001"},"n":{"N":"3"},"text":{"S":"Customer confirmed access"},"author":{"S":"agent-b"}}}}
+{"target":"DynamoDB_20120810.PutItem","body":{"TableName":"ticket_notes","Item":{"ticket_id":{"S":"INC-1002"},"n":{"N":"1"},"text":{"S":"Disk almost full on the build host"},"author":{"S":"agent-b"}}}}
+{"target":"DynamoDB_20120810.GetItem","body":{"TableName":"ticket_notes","Key":{"ticket_id":{"S":"INC-1001"},"n":{"N":"2"}},"ConsistentRead":true}}
+{"target":"DynamoDB_20120810.Query","body":{"TableName":"ticket_notes","KeyConditionExpression":"ticket_id = :t","ExpressionAttributeValues":{":t":{"S":"INC-1001"}},"ConsistentRead":true}}
+{"target":"DynamoDB_20120810.PutItem","body":{"TableName":"ticket_notes","Item":{"ticket_id":{"S":"INC-1001"},"n":{"N":"1"},"text":{"S":"overwrite attempt"}},"ConditionExpression":"attribute_not_exists(ticket_id)"}}
+{"target":"DynamoDB_20120810.UpdateItem","body":{"TableName":"ticket_notes","Key":{"ticket_id":{"S":"INC-1002"},"n":{"N":"1"}},"UpdateExpression":"SET #t = :v","ExpressionAttributeNames":{"#t":"text"},"ExpressionAttributeValues":{":v":{"S":"Disk cleaned up"}},"ReturnValues":"ALL_NEW"}}
+{"target":"DynamoDB_20120810.Query","body":{"TableName":"ticket_notes","KeyConditionExpression":"ticket_id = :t AND n >= :m","ExpressionAttributeValues":{":t":{"S":"INC-1001"},":m":{"N":"2"}},"ConsistentRead":true}}
+{"target":"DynamoDB_20120810.DeleteItem","body":{"TableName":"ticket_notes","Key":{"ticket_id":{"S":"INC-1002"},"n":{"N":"1"}}}}
+{"target":"DynamoDB_20120810.DeleteTable","body":{"TableName":"ticket_notes"}}

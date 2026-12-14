@@ -1,18 +1,4 @@
-# checker output ("itsmlab verify 1 --json report.json" writes it into the repository root)
-report.json
-# Python
-__pycache__/
-*.pyc
-.venv/
-# local data: use a named volume in docker-compose.yml, never a bind mount
+# The practice slice and GH Archive's hour files: `itsmlab slice 7` writes them under data/ on your machine.
+# The course does not redistribute GH Archive, and neither does your repository. The course template's .gitignore
+# already ignores data/; if yours does not, add this line to it.
 data/
-*.db
-
-# Lab 4: Gemini CLI settings hold machine paths
-.gemini/
-.other-recordings/
-
-# Lab 5: the course package folders that must stay out of the repository (fake credentials, a second copy of the workflows)
-/lab5-practice/
-/pipeline/
-/semgrep-example/

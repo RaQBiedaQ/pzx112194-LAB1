@@ -546,3 +546,17 @@ The practice set `lab5-practice/`, the skeleton folder `pipeline/` and `semgrep-
 | `BLAST-RADIUS.md` | the reasoning artifact of Lab 6 (R-28) |
 | `deploy-skeleton.sh`, `deploy.config.example.yaml`, `BLAST-RADIUS-template.md`, `CHANGE-template.md` | the course's templates |
 | `checkpoint/`, `stretch/` | the course's checkpoint SLO and postmortem, and the Stretch recipes |
+
+## Lab 7 package (this repository root)
+
+| file | what it is |
+|---|---|
+| `HANDOUT.md`, `DATA-SPEC.md` | the Lab 7 handout and the whole rulebook (D-01 to D-24) |
+| `CHECKS.md` | every published Tier A check |
+| `ring/compose.yml`, `scylla/scylla.yaml` | the three-node ScyllaDB ring and the course's scylla.yaml, byte for byte (D-01, D-02) |
+| `db/schema.cql`, `db/model.yaml` | my model: `events_by_repo` (4 buckets), `events_by_actor` (32 buckets), `events_by_ticket`, and the three queries (D-03 to D-13) |
+| `db/ai-model-proposal.cql`, `ai/PROMPT.md` | the assistant's first answer, verbatim, and the prompt it was given (D-15, D-16) |
+| `db/instructor-hot-partition.cql` | the instructor's schema, convicted on my ring (D-17) |
+| `EVIDENCE.md` | the AI draft and its verdict, guardrails, model, CAP and stress (D-15 to D-20) |
+| `stretch/index.cql`, `stretch/index.md` | Stretch 3: a secondary index is a materialized view (D-23) |
+| `stretch/alternator/` | Stretch 2: the DynamoDB API over curl, requests and responses (D-22) |
