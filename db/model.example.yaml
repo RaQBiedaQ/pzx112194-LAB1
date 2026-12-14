@@ -1,0 +1,20 @@
+# ai-generated: ??% - TODO one line on how (this example is the course's; say what you changed)
+# The shape of db/model.yaml (DATA-SPEC.md D-08, D-09). Copy it to db/model.yaml and make it yours.
+#
+# The checker reads the keyspace, each table's number of buckets, and the three queries from here: it loads the
+# slice into the tables of `keyspace` (a `bucket` column is filled with event_id mod `buckets`, D-06), then prepares
+# each query through the driver and binds its markers for every probe (D-10). The queries below presume a schema -
+# partition keys, clustering columns - that you write in db/schema.cql; the numbers of buckets are an example, and
+# yours come from D-05's bounds and the arithmetic in your EVIDENCE.md `## Model` (DATA-SPEC.md section 8).
+lab7_model:
+  keyspace: gh                         # the keyspace db/schema.cql creates: NetworkTopologyStrategy, RF 3 (D-03)
+  tables:                              # all three, by these names (D-07)
+    events_by_repo:   {buckets: 4}     # B, 1..100, for a table with a `bucket` column; absent otherwise (D-08)
+    events_by_actor:  {buckets: 32}
+    events_by_ticket: {}               # no `bucket` column, so no `buckets`
+  queries:                             # one SELECT each; markers only from D-09; no ALLOW FILTERING, no TOKEN(
+    # returns event_id; :buckets is bound to [0, 1, ..., B-1] of the table - written without parentheses
+    repo_events:   "SELECT event_id FROM gh.events_by_repo WHERE repo = :repo AND day = :day AND bucket IN :buckets AND created_at >= :from_ts AND created_at < :to_ts"
+    actor_events:  "SELECT event_id FROM gh.events_by_actor WHERE actor = :actor AND day = :day AND bucket IN :buckets AND created_at >= :from_ts AND created_at < :to_ts"
+    # returns at and phase: every event of one ticket, from Lab 2's GET /dora/ticket-events
+    ticket_events: "SELECT at, phase FROM gh.events_by_ticket WHERE ticket_id = :ticket_id"
